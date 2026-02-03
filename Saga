@@ -1,0 +1,180 @@
+The Saga Pattern
+1. What is the Saga Pattern?
+
+The Saga pattern is a way to manage long-running transactions in distributed systems (especially microservices) without using a single database transaction.
+
+Instead of one large transaction, the process is split into multiple local transactions, each managed by its own service.
+
+Each step has a compensating action (an undo operation) that is executed if something fails.
+
+Think of it like this:
+
+Do step A → step B → step C
+If B fails → undo A
+
+2. Why Do We Need It?
+
+Traditional distributed transactions (such as Two-Phase Commit – 2PC) are:
+
+Slow
+
+Hard to scale
+
+Fragile in microservice architectures
+
+The Saga pattern provides:
+
+✅ Scalability
+
+✅ Fault tolerance
+
+❌ Eventual consistency (not immediate consistency)
+
+3. What Problem Does It Solve?
+
+The Saga pattern helps maintain data consistency across multiple services when:
+
+Each service owns its own database
+
+Failures can occur mid-process
+
+Example services:
+
+Order Service
+
+Payment Service
+
+Inventory Service
+
+If payment fails after inventory has been reserved, the inventory must be released.
+
+4. How Does a Saga Work? (High Level)
+
+Start the Saga
+
+Execute local transaction in Service A
+
+Execute local transaction in Service B
+
+Execute local transaction in Service C
+
+If any step fails → execute compensating actions in reverse order
+
+5. What Is a Compensating Transaction?
+
+A compensating transaction:
+
+Logically undoes a previously successful step
+
+Is not necessarily a perfect rollback
+
+Examples:
+
+Refund payment
+
+Release inventory
+
+Cancel order
+
+Important:
+⚠️ Compensation must be explicitly designed, not automatic.
+
+6. Saga Pattern Types
+
+There are two main Saga styles.
+
+6.1 Choreography-Based Saga
+
+No central controller
+
+Services communicate via events
+
+Each service decides what to do next
+
+Pros
+
+Loosely coupled
+
+Scales well
+
+Cons
+
+Harder to debug
+
+Business flow is scattered across services
+
+6.2 Orchestration-Based Saga
+
+A central orchestrator controls the flow
+
+The orchestrator tells each service what to do
+
+Pros
+
+Easier to understand
+
+Clear control flow
+
+Cons
+
+Orchestrator can become complex
+
+More coupling
+
+7. Is Saga Strongly Consistent?
+
+❌ No
+✅ It is eventually consistent
+
+There may be short periods where:
+
+Some services are updated
+
+Others are not yet
+
+This is expected behavior.
+
+8. When Should You Use Saga?
+Use Saga when:
+
+You have microservices
+
+Each service owns its own data
+
+Transactions span multiple services
+
+Eventual consistency is acceptable
+
+Avoid Saga when:
+
+You need strong ACID guarantees
+
+All data lives in a single database
+
+9. Common Challenges
+
+Designing correct compensating actions
+
+Handling retries and idempotency
+
+Debugging failures
+
+Monitoring saga state
+
+Dealing with partial failures
+
+10. Real-World Example (Simple)
+
+Order Placement Flow:
+
+Create Order
+
+Reserve Inventory
+
+Process Payment
+
+Failure at Step 3:
+
+Release Inventory
+
+Cancel Order
